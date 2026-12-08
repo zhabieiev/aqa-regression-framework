@@ -1,0 +1,132 @@
+{
+  "consumer": {
+    "name": "bank-account-reader"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "testname": "com.aqa.jhipster.contract.consumer.BankAccountReaderPactTest.readsTheBalanceOfAnExistingBankAccount(MockServer)",
+        "text": [
+
+        ]
+      },
+      "description": "a request for an existing bank account",
+      "key": "dbd344c2",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a bank account exists"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "STRING",
+            "expression": "/api/bank-accounts/${id}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer example-token"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^Bearer .+$"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/api/bank-accounts/1"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "balance": 100.50,
+            "id": 1
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.balance": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;.*)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "testname": "com.aqa.jhipster.contract.consumer.BankAccountReaderPactTest.reportsAnUnauthenticatedRequestAsUnauthorized(MockServer)",
+        "text": [
+
+        ]
+      },
+      "description": "a request for a bank account without a token",
+      "key": "a17b630d",
+      "pending": false,
+      "request": {
+        "method": "GET",
+        "path": "/api/bank-accounts/1"
+      },
+      "response": {
+        "status": 401
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.6.21"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "jhipster-sample-app"
+  }
+}

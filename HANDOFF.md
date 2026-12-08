@@ -203,8 +203,7 @@ two merges second needs a trivial merge of `HANDOFF.md`.
 
 2026-12-08 — added a minimal consumer-driven contract example (Pact JVM
 4.6.21, JUnit 5) to `regression-jhipster`. It is a demonstration, not a
-rollout. Committed on branch `feature/pact-contract-example` (not pushed;
-no PR). Design, run commands, the OpenAPI under-description finding and
+rollout. Branch `feature/pact-contract-example`, PR #56. Design, run commands, the OpenAPI under-description finding and
 what is not covered are in `regression-jhipster/README.md`, section
 "Consumer-Driven Contract Example (Pact)".
 

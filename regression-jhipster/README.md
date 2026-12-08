@@ -81,9 +81,16 @@ regression-jhipster
 │   │   └── resources/properties
 │   │
 │   └── test
-│       └── resources/features
-│           ├── api
-│           └── ui
+│       ├── java/com/aqa/jhipster
+│       │   ├── contract
+│       │   │   ├── consumer
+│       │   │   └── provider
+│       │   └── runners
+│       └── resources
+│           ├── features
+│           │   ├── api
+│           │   └── ui
+│           └── pacts
 ├── pom.xml
 └── README.md
 ```
@@ -429,6 +436,88 @@ mvn -pl regression-core -am clean install -DskipTests
 ```
 
 Generated OpenAPI sources should be regenerated through the Maven build configuration rather than copied or edited manually.
+
+## Consumer-Driven Contract Example (Pact)
+
+### Purpose
+
+A minimal, working demonstration of consumer-driven contract testing with Pact JVM (JUnit 5, version managed by the root `pom.xml` as `pact.version`). It is a learning artifact for one endpoint, not a contract-testing rollout. The checks are plain JUnit 5, not Cucumber, because they are technical checks with no Gherkin readership.
+
+### What is modeled
+
+The consumer is `bank-account-reader`, a stand-in for a downstream service. It is represented by `com.aqa.jhipster.contract.consumer.BankAccountReaderClient`, which has its own JDK HTTP client and its own minimal model `AccountBalance` (`id`, `balance`). The provider is the JHipster backend, `jhipster-sample-app`.
+
+The consumer is deliberately not this test suite. A pact written by the regression suite would only restate what the suite already asserts against the live application. It would have no independently released consumer to protect, and it would over-specify every field. A consumer contract records only what one real client reads. Here that means `name` is intentionally absent, so the provider may change it without breaking this consumer.
+
+The realistic alternative pair is the JHipster SPA frontend to the backend, with pact-js on the frontend. It is not implemented here.
+
+### Flow
+
+```text
+consumer test (BankAccountReaderPactTest, Pact mock server, no application needed)
+    → target/pacts/bank-account-reader-jhipster-sample-app.json
+    → explicit copy into src/test/resources/pacts/   (stands in for publishing to a Pact Broker)
+    → provider verification (JhipsterBankAccountProviderPactTest) replays the committed pact
+      against the running application at url.api
+```
+
+Interactions:
+
+| Interaction | Request | Expected response |
+| --- | --- | --- |
+| a request for an existing bank account (state `a bank account exists`) | `GET /api/bank-accounts/{id}`, `Authorization` matching `^Bearer .+$` | 200, `Content-Type` `application/json`, `id` integer, `balance` number (type matchers only) |
+| a request for a bank account without a token | `GET /api/bank-accounts/1`, no `Authorization` | 401 (no body asserted; the application returns none) |
+
+On the provider side:
+
+- The `a bank account exists` state is prepared and removed through the existing `BankAccountSteps`. Setup calls `deleteAndCreate` with the name `pact-contract-bank-account`; teardown calls `delete` by id. The created id is injected into the request path from the provider state.
+- The example bearer value in the pact is replaced with a real administrator token from `AuthService`. The replacement happens per request in the `@TestTemplate` method, and only when the replayed request carries an `Authorization` header, so the 401 interaction stays unauthenticated. There is no global filter.
+- The token value is never logged. Keep Pact and HTTP client logging at INFO; DEBUG logging would print replayed request headers.
+
+### How to run
+
+The contract classes are excluded from the default Surefire run (`**/contract/**`) and run only when selected with `-Dtest`. `-Dsurefire.failIfNoSpecifiedTests=false` is needed because `-am` applies the same filter to `regression-core`.
+
+Pact JVM's anonymous usage tracking is disabled in the build: the module's Surefire configuration sets the system property `pact_do_not_track=true`. Without it, every Pact run sends an event to Google Analytics containing a hash of the machine's hostname, the operating system, and the JVM and Pact versions. Test runs should not report environment details to an outside service.
+
+```bash
+# 1. Consumer: generates target/pacts/bank-account-reader-jhipster-sample-app.json
+mvn -pl regression-jhipster -am test -Dtest=BankAccountReaderPactTest \
+  -Dsurefire.failIfNoSpecifiedTests=false
+
+# 2. Publish (no Broker): copy the generated pact over the committed one
+cp regression-jhipster/target/pacts/bank-account-reader-jhipster-sample-app.json \
+   regression-jhipster/src/test/resources/pacts/
+
+# 3. Provider: verifies the committed pact against the application at url.api
+mvn -pl regression-jhipster -am test -Dtest=JhipsterBankAccountProviderPactTest \
+  -Dsurefire.failIfNoSpecifiedTests=false -Denv=dev
+```
+
+In PowerShell, quote each `-D` argument (for example `"-Dtest=BankAccountReaderPactTest"`).
+
+If the provider stops returning a field the consumer needs, step 3 fails with a readable diff. For example, a consumer expectation for an extra `currency` field fails with `body: $ Actual map is missing the following keys: currency`.
+
+### OpenAPI under-description found while building the example
+
+The runtime OpenAPI document under-describes the real API:
+
+- `GET /api/bank-accounts/{id}` documents only a `200` response with media type `*/*`, but the application returns `application/json`.
+- The documented responses omit the `401` the application returns without a token.
+- `POST /api/bank-accounts` is documented as `200`, but the application returns `201` (the existing `BankAccountService` already expects 201).
+
+The pact therefore asserts behavior the OpenAPI document does not promise. This is not corrected here.
+
+### Not covered
+
+- Pact Broker, publishing and pact versioning (the committed copy is a manual stand-in);
+- `can-i-deploy` and deployment gating;
+- bi-directional contracts (comparing a consumer pact with the provider's OpenAPI);
+- message (asynchronous) pacts;
+- CI execution or gating of either side;
+- any endpoint other than `GET /api/bank-accounts/{id}`.
+
+The provider verification creates and deletes one record in the shared application database. It is not safe to run concurrently with another run against the same database.
 
 ## Diagnostics
 

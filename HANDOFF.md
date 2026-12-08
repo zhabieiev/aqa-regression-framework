@@ -49,6 +49,15 @@ start of a session; update it at the end of one, per `CLAUDE.md`'s
     aggregator/parent POM `regression` plus its five modules
     (`regression-core`, `regression-petstore-api`, `regression-jhipster`,
     `regression-nextjs-commerce`, `regression-mcp-server`).
+  - `mvn -pl regression-jhipster -am test` with no tag filter (root POM
+    default `env=dev`; measured 2026-12-08) — 21 Scenarios (21 passed), 61 Steps (61
+    passed); Surefire Tests run: 21, Failures: 0, Errors: 0, Skipped: 0;
+    only `RunCucumberTest` executes (the Pact contract classes are excluded
+    by default).
+  - Pact consumer `BankAccountReaderPactTest` and provider
+    `JhipsterBankAccountProviderPactTest` (measured 2026-12-08) — 2/0/0/0
+    each; commands in `regression-jhipster/README.md`, section
+    "Consumer-Driven Contract Example (Pact)".
   The `regression-jhipster` runs require its live app at `localhost:8080`
   to be reachable; confirmed via `curl` (HTTP 200) immediately before
   running.
@@ -191,6 +200,57 @@ required check, and removing its triggers blocks no PR.
 
 PR #56 also adds an entry at the top of this section, so whichever of the
 two merges second needs a trivial merge of `HANDOFF.md`.
+
+2026-12-08 — added a minimal consumer-driven contract example (Pact JVM
+4.6.21, JUnit 5) to `regression-jhipster`. It is a demonstration, not a
+rollout. Branch `feature/pact-contract-example`, PR #56. Design, run commands, the OpenAPI under-description finding and
+what is not covered are in `regression-jhipster/README.md`, section
+"Consumer-Driven Contract Example (Pact)".
+
+Changed:
+
+- root `pom.xml`: `pact.version` property, plus dependencyManagement entries
+  for `au.com.dius.pact.consumer:junit5` and `au.com.dius.pact.provider:junit5`;
+- `regression-jhipster/pom.xml`: test-scope `junit-jupiter` (managed 5.10.3)
+  and the two Pact artifacts, and Surefire `<excludes>` of `**/contract/**`.
+  The excludes also restate Surefire's default `**/*$*`, because declaring
+  `<excludes>` replaces the default.
+- `regression-jhipster/README.md`.
+
+New files under
+`regression-jhipster/src/test/java/com/aqa/jhipster/contract/`:
+
+- `consumer/AccountBalance.java`
+- `consumer/UnauthorizedException.java`
+- `consumer/BankAccountReaderClient.java`
+- `consumer/BankAccountReaderPactTest.java`
+- `provider/JhipsterBankAccountProviderPactTest.java`
+
+The published pact is
+`regression-jhipster/src/test/resources/pacts/bank-account-reader-jhipster-sample-app.json`.
+`regression-core` and existing main code are untouched.
+
+Verified:
+
+- Both Pact sides are green.
+- An intentional `currency` expectation failed verification with
+  `body: $ Actual map is missing the following keys: currency`, and was
+  reverted back to green.
+- The default unfiltered run executes only `RunCucumberTest` (21 tests).
+- No JWT appeared in console output or in the reports under
+  `regression-jhipster/target`.
+- `pact-contract-bank-account` is not left in the database.
+
+Facts for the next session:
+
+- JUnit skew: Pact 4.6.21 is built on JUnit 5.11.4 but runs fine on the
+  managed 5.10.3.
+- In 4.6.21 the replayed `HttpRequest` is only injectable into the
+  `@TestTemplate` method. `PactVerificationExtension.beforeTestExecution`
+  stores it after `@BeforeEach` has run.
+- Pact JVM sends anonymous usage telemetry to Google Analytics unless
+  `pact_do_not_track=true` is set. `regression-jhipster/pom.xml` sets it in
+  Surefire `systemPropertyVariables`. The README section above explains why.
 
 2026-09-10 — resolved `docs/TECHNICAL_DEBT.md` item D16 by deleting the
 in-memory terminal guard from the report accessors: `TestRunCoordinator`'s

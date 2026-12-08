@@ -58,6 +58,7 @@
         <cucumber.tag.expressions>6.1.0</cucumber.tag.expressions>
         <junit.jupiter>5.10.3</junit.jupiter>
         <junit.platform.suite>1.10.3</junit.platform.suite>
+        <pact.version>4.6.21</pact.version>
 
         <cucumber.picocontainer>${cucumber.java}</cucumber.picocontainer>
         <models.skip.generate>true</models.skip.generate>
@@ -216,6 +217,16 @@
                 <groupId>org.junit.platform</groupId>
                 <artifactId>junit-platform-suite</artifactId>
                 <version>${junit.platform.suite}</version>
+            </dependency>
+            <dependency>
+                <groupId>au.com.dius.pact.consumer</groupId>
+                <artifactId>junit5</artifactId>
+                <version>${pact.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>au.com.dius.pact.provider</groupId>
+                <artifactId>junit5</artifactId>
+                <version>${pact.version}</version>
             </dependency>
 
             <dependency>

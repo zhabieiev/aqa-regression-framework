@@ -1,5 +1,7 @@
 # regression-nextjs-commerce
 
+> **Note:** this module's CI is paused. Its target site, `demo.vercel.store`, was retired and now returns 404 `DEPLOYMENT_NOT_FOUND`; see [`docs/TECHNICAL_DEBT.md`](../docs/TECHNICAL_DEBT.md) item B16.
+
 UI automation subproject for the public
 [Next.js Commerce demo store](https://demo.vercel.store).
 

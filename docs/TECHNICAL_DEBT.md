@@ -21,8 +21,8 @@ what action they call for:
   observation or verification when the triggering event occurs, not by
   proactive work. Each item states what to capture when that happens.
 
-Counted from this file's own `###` item headers, there are 34 items: 1 in
-section A, 12 in B, 7 in C, and 14 in D.
+Counted from this file's own `###` item headers, there are 35 items: 1 in
+section A, 13 in B, 7 in C, and 14 in D.
 
 Each item's identifier is its section letter plus a number (`A1`, `B2`,
 `B3`, ...), assigned in the order items appear in this file. New items are
@@ -724,6 +724,86 @@ delegation);
 `regression-mcp-server/src/test/java/com/aqa/mcp/execution/SurefireSummaryStoreTest.java`,
 `regression-mcp-server/src/test/java/com/aqa/mcp/execution/TestRunCoordinatorTest.java`
 (where the new assertions belong).
+
+### B16. The commerce target site was retired; the commerce CI job's automatic triggers are paused
+
+Module: regression-nextjs-commerce | Cost: 3-5 passes to retarget the
+module (inspect the new site, then rework scenarios, locators, `url.ui`
+and docs), plus 1 pass to restore the triggers and reconcile the documents
+listed below
+
+**What**, verified 2026-12-08: `https://demo.vercel.store`, the module's
+only target, answers every path (`/`, `/search`, `/product/acme-mug`,
+`/robots.txt`) with HTTP 404. The response carries the header
+`X-Vercel-Error: DEPLOYMENT_NOT_FOUND` and the body "The deployment could
+not be found on Vercel." The domain still resolves to Vercel's edge, but
+no deployment is attached to it.
+
+The upstream template repository `vercel/commerce` was archived on
+2026-10-19. Its README states that "the template is deprecated.
+Development has moved to vercel/shop", Vercel's Shopify storefront built
+with Next.js. The demo named by `vercel/shop`'s deploy button,
+`https://template.vercel.shop`, returned 200 on 2026-12-08. It is a
+different application, though: neither its DOM nor its catalog has been
+inspected, so no existing scenario, locator or literal (see B5) is known
+to work against it.
+
+The last successful `commerce-regression` run was on 2026-08-27, and no
+run happened between then and 2026-12-08. The site therefore disappeared
+somewhere in that window; the exact date is not established.
+
+**Action taken (2026-12-08)**: the `push` and `pull_request` triggers of
+`.github/workflows/commerce-regression.yml` were removed and replaced by a
+comment pointing here. Until then, every change touching
+`regression-nextjs-commerce/**`, `regression-core/**` or the root
+`pom.xml` failed the job at its "Verify the demo store is reachable" step,
+for example PR #56 (two attempts). `workflow_dispatch` is kept, but a
+manual run still fails at that step. That step's error text, which used to
+call any failure "a third-party outage", now reads neutrally. It names
+`404 DEPLOYMENT_NOT_FOUND` as the sign of a retired site and points to this
+item.
+
+`commerce-regression` is not a required status check (`master` has no
+branch protection; see B7), so removing its triggers blocks no pull
+request. While paused, no Allure report is published to the `/commerce/`
+subdirectory of `gh-pages`: the last published report stays live but
+stops updating.
+
+**Consequence**:
+- `regression-nextjs-commerce` has no working target and no CI coverage.
+- A change to `regression-core` that breaks the commerce module is no
+  longer caught by this workflow.
+- Several committed documents still describe the job as running and
+  publishing, or the retired site as the live target.
+
+  Not reconciled:
+  - `docs/ROADMAP.md` (the "Done for `regression-nextjs-commerce`"
+    bullet);
+  - item B7's Consequence paragraph in this file.
+
+  Partially reconciled: each carries a short paused-CI note pointing here,
+  but its other sentences are unchanged.
+  - the root `README.md`: the note sits next to the Allure report
+    sentence. The "Prerequisites" bullet and the "Run these commands"
+    paragraph still name `demo.vercel.store` as the live target.
+  - `regression-nextjs-commerce/README.md`: the note is at the top. The
+    `url.ui` example and the run command still name
+    `https://demo.vercel.store`.
+
+  All of them must be reconciled together with retargeting.
+
+**To close**:
+1. Choose a target: the `vercel/shop` demo after inspecting its real pages,
+   or a storefront this repository controls so the target cannot disappear
+   again.
+2. Rework the module and its literals (B5).
+3. Restore the `push` and `pull_request` triggers.
+4. Reconcile the documents listed above.
+
+**Location**: `.github/workflows/commerce-regression.yml` (the `on:`
+block and the "Verify the demo store is reachable" step);
+`regression-nextjs-commerce/src/test/resources/properties/dev.properties`
+(`url.ui`).
 
 ## C. Accepted characteristics
 

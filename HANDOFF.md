@@ -71,13 +71,19 @@ start of a session; update it at the end of one, per `CLAUDE.md`'s
   every run-status response shown, and the commerce scenario count has since
   changed (see the build bullet above). Its
   `regression_get_failure_artifacts` count has not been re-verified.
-- `regression-nextjs-commerce` runs in CI on every push and pull request to
-  `master` that touches it (`.github/workflows/commerce-regression.yml`),
-  including a reachability pre-flight against the public demo store and
+- `regression-nextjs-commerce`'s CI (`.github/workflows/commerce-regression.yml`)
+  is PAUSED as of 2026-12-08. Its target, `demo.vercel.store`, was retired
+  by Vercel, so the workflow's `push` and `pull_request` triggers were
+  removed; only `workflow_dispatch` remains, and a manual run fails at the
+  reachability pre-flight. Evidence and the steps to restore it are in
+  `docs/TECHNICAL_DEBT.md` item B16. When it ran, the job included that
+  reachability pre-flight against the public demo store and an
   `if: always()` artifact upload of Surefire/Allure output.
-- `regression-nextjs-commerce`'s Allure report is published to GitHub Pages
-  on every push to `master` that touches the module (the same workflow's
-  Restore/Generate/Publish steps), landing in the `/commerce/` subdirectory
+- While the job is paused (B16), nothing new is published and the last
+  published report stays live. When it ran, `regression-nextjs-commerce`'s
+  Allure report was published to GitHub Pages on every push to `master`
+  that touched the module (the same workflow's Restore/Generate/Publish
+  steps), landing in the `/commerce/` subdirectory
   of the `gh-pages` branch via explicit `git` commands, no third-party
   publishing action. Live at
   https://zhabieiev.github.io/aqa-regression-framework/commerce/. Allure
@@ -163,6 +169,37 @@ start of a session; update it at the end of one, per `CLAUDE.md`'s
   (reactor-wide, grouped by module).
 
 ## Most recent session
+
+2026-12-08 — paused `regression-nextjs-commerce`'s CI after its target
+site was retired. `https://demo.vercel.store` answers every path with 404
+`X-Vercel-Error: DEPLOYMENT_NOT_FOUND`, and the upstream `vercel/commerce`
+repository was archived on 2026-10-19 in favour of `vercel/shop`.
+`commerce-regression` therefore failed its reachability pre-flight on every
+change touching its paths, including PR #56.
+
+Branch `ci/pause-commerce-regression`, changed files:
+
+- `.github/workflows/commerce-regression.yml`: the `push` and
+  `pull_request` triggers are removed, with a comment citing the evidence;
+  `workflow_dispatch` is kept.
+- `docs/TECHNICAL_DEBT.md`: new item B16 (evidence, consequences, the
+  documents still describing automatic runs, and the steps to close), and
+  the intro count updated to 35.
+- this file: the two commerce CI bullets under "Current state".
+- the root `README.md` and `regression-nextjs-commerce/README.md`: one
+  short paused-CI note each, pointing to B16; no other sentence changed.
+- the workflow's reachability error text is now neutral (it no longer calls
+  any failure a third-party outage).
+
+Not reconciled: `docs/ROADMAP.md` and item B7's Consequence. The two
+READMEs are only partially reconciled. B16 lists exactly what remains, to
+be fixed when the module is retargeted.
+
+`master` has no branch protection, so `commerce-regression` was never a
+required check, and removing its triggers blocks no PR.
+
+PR #56 also adds an entry at the top of this section, so whichever of the
+two merges second needs a trivial merge of `HANDOFF.md`.
 
 2026-12-08 — added a minimal consumer-driven contract example (Pact JVM
 4.6.21, JUnit 5) to `regression-jhipster`. It is a demonstration, not a

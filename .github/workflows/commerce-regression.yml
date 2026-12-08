@@ -1,22 +1,16 @@
 name: Commerce Regression (Java 21)
 
 on:
-  push:
-    branches: [ "master" ]
-    paths:
-      - "regression-nextjs-commerce/**"
-      - "regression-core/**"
-      - "pom.xml"
-      - ".github/workflows/commerce-regression.yml"
-  pull_request:
-    branches: [ "master" ]
-    paths:
-      - "regression-nextjs-commerce/**"
-      - "regression-core/**"
-      - "pom.xml"
-      - ".github/workflows/commerce-regression.yml"
+  # PAUSED: the push and pull_request triggers are removed because the target
+  # site, demo.vercel.store, was retired by Vercel and answers every path with
+  # 404 DEPLOYMENT_NOT_FOUND. With the triggers in place, every change touching
+  # regression-nextjs-commerce, regression-core or the root pom.xml failed this
+  # job's reachability check. See docs/TECHNICAL_DEBT.md item B16 for the
+  # evidence and for what must be restored when a new target is chosen.
+  #
   # A manual run executes the suite but does not publish to gh-pages: publishing
   # below is gated on push events to master, and that gate is left untouched.
+  # Until the module is retargeted, a manual run fails at the reachability check.
   workflow_dispatch:
 
 permissions:
@@ -59,7 +53,7 @@ jobs:
         run: |
           if ! curl --silent --show-error --fail --retry 2 --retry-delay 5 --max-time 10 \
             --output /dev/null --write-out '%{http_code}\n' https://demo.vercel.store; then
-            echo "::error::TARGET SITE UNAVAILABLE: https://demo.vercel.store did not return a 2xx response. This is a third-party outage, not a test regression."
+            echo "::error::TARGET SITE UNAVAILABLE: https://demo.vercel.store did not return a 2xx response. Target site unreachable. If the response is 404 DEPLOYMENT_NOT_FOUND, the site has been retired, see docs/TECHNICAL_DEBT.md B16."
             exit 1
           fi
 

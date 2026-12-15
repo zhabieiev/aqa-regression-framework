@@ -61,6 +61,11 @@ start of a session; update it at the end of one, per `CLAUDE.md`'s
   The `regression-jhipster` runs require its live app at `localhost:8080`
   to be reachable; confirmed via `curl` (HTTP 200) immediately before
   running.
+- CI on `master`, as of 2026-12-15: the run for PR #57's merge `f1e4a6a`
+  (run 48074785000) failed on `windows-latest` in `regression-mcp-server-security`, at
+  "Validate the full reactor POMs": Maven Central answered HTTP 429 for three imported
+  BOMs (`jackson-bom`, `netty-bom`, the AWS SDK `bom`). Environmental, not re-run; the
+  next push (`a49df15`, run 48075790678) passed on all three jobs.
 - All 14 `regression-mcp-server` MCP tools (4 discovery, 3 execution, 4
   report/artifact, 3 architecture-validator) are implemented and documented
   in `regression-mcp-server/docs/TOOLS.md`. A real, verbatim client session
@@ -1551,79 +1556,34 @@ MCP-executable module, on equal footing with `regression-nextjs-commerce`.
 
 ## Next step
 
-The per-class dossier directory (`regression-mcp-server/docs/classes/`) is
-started — `TestRunCoordinator.md` is the first (merged, PR #35), with three
-merged follow-ups (PR #36 the `InterruptedException` characterization test,
-which refuted concern O2; PR #37 the injectable worker `ExecutorService`
-seam; PR #38 the early-cause characterization test) and this
-documentation-reconciliation pass. All four of
-`TestRunCoordinator.execute()`'s terminal paths are now covered, the debt
-item that tracked the gap (B8) is retired, and the dossier / `ARCHITECTURE.md`
-/ `TEST_MAP.md` are reconciled to the tree.
+As of 2026-12-15, `master` at `a49df15`. The order below is the owner's current
+priority, not a cost ranking. Nothing here is authorized until it is asked for, and
+authorizing one item does not extend to any other.
 
-The real remaining `TestRunCoordinator` work, none of it yet scheduled:
-- **`docs/TECHNICAL_DEBT.md` item B11** — the `execute()`-side
-  `skippedTests` preservation guard is unproven by any test;
-  `secondCaptureCallInTheRuntimeExceptionPath…` is named for it but does not
-  reach the interleaving. Needs a fixture that makes `persistTerminal`'s
-  first `RunStore.update` throw once after a successful try-block `capture`.
-- **The `requireTerminal(id)` extraction** (dossier §11 O10 / H5) — done on
-  this branch (`refactor/require-terminal-extraction`, PR #54): the
-  character-identical guard prologue shared by `summary`, `failureSummary`,
-  `artifacts` and `readArtifact` is now the single private
-  `TestRunCoordinator.requireTerminal` method they all call first.
-- **The four-`execute()`-path collapse into one terminal transition**
-  (dossier §13b, `docs/ROADMAP.md` item 6) — now unblocked by the two new
-  path tests; still gated on B11 (the guard test a collapse must preserve)
-  and remains high-risk given the class's centrality.
+1. **CI evidence for `regression-mcp-server-security`.** The job in
+   `.github/workflows/main.yml` has no `actions/upload-artifact` step, so a failing run
+   leaves no Surefire reports once GitHub expires its logs. Add one with `if: always()`
+   and an artifact name containing `${{ matrix.os }}` (upload-artifact v4+ fails the
+   second matrix job on a duplicate name). The 2026-09-10 intermittent failure of
+   `RegressionMcpServerStdioIntegrationTest.servesFailureArtifactToolsForARealFailingRunAndRejectsForeignRequests`
+   (run 34459500543, attempt 1: the run reached `ERROR` where the test expected `FAILED`;
+   the re-run of the same commit passed) is not yet recorded in `docs/TECHNICAL_DEBT.md`;
+   it gets a section-D item in the same change. Its attempt-1 logs are still retrievable
+   as of 2026-12-15.
+2. **Collapse `TestRunCoordinator.execute()`'s four terminal paths into one transition**
+   (`regression-mcp-server/docs/classes/TestRunCoordinator.md` §13b; `docs/ROADMAP.md`).
+   Its prerequisites are merged: the skipped-count guard test (PR #53), the shared
+   terminal-guard extraction (PR #54) and that guard's removal (PR #55), plus
+   characterization tests for all four paths. It waits for item 1, because the
+   2026-09-10 failure lives in the code this collapse restructures.
+3. **Retarget `regression-nextjs-commerce`** — `docs/TECHNICAL_DEBT.md` item B16 (new
+   target, scenario and literal rework per B5, restore CI triggers, reconcile the
+   documents B16 lists).
+4. **Single-pass test gaps**: B13, B15, B12. B7 is a repository setting, not code.
+5. **Documentation**: B14 (re-verify `ARCHITECTURE.md`, `TEST_MAP.md` and the class
+   dossiers against `master`), then further dossiers in `ARCHITECTURE.md`'s review order,
+   one class per pass.
 
-The other concrete next step is to continue the dossier work following
-[`regression-mcp-server/docs/ARCHITECTURE.md`](regression-mcp-server/docs/ARCHITECTURE.md)'s
-own review order (Group 1's tier-0 leaves first — e.g. `RepositoryRoot`,
-`ModuleType`, `FailureArtifact` — through `RegressionMcpServer` last);
-`TestRunCoordinator` was taken out of order by explicit instruction, so the
-classes it depends on still need their own dossiers and its own
-verdict (TEST FIRST) should be revisited once they exist.
-Each dossier is a separate, single-class pass; do not batch more than one
-class per pass. `docs/ROADMAP.md`'s `regression-mcp-server` section holds
-the cost-ranked refactoring candidates this inspection surfaced — none is
-authorized yet, and authorization of one item does not extend to any
-other.
-
-`regression-jhipster` is now MCP-executable, as the second module
-alongside `regression-nextjs-commerce`: it has an `ExecutionProfileRegistry`
-entry, its POM wires the `mcp.surefire.reportsDirectory`/
-`mcp.allure.resultsDirectory` system properties `MavenInvocationFactory`/
-`ReportCapture` depend on, its Cucumber glue path and headless
-configuration were fixed and simplified, and `@api`/`@ui`/`@hybrid` all
-pass against a live app. See `regression-mcp-server/docs/TOOLS.md` and
-`regression-mcp-server/README.md`'s "v1.0 limitations" for current,
-authoritative wiring detail — consult `ExecutionProfileRegistry` and each
-module's own POM directly rather than trusting a hardcoded module list
-here, since a further module may be registered later.
-
-`regression-petstore-api` will not be registered as a third MCP
-`ExecutionProfile`. This is a recorded decision, not pending work — see
-`docs/ROADMAP.md`'s "MCP execution scope — regression-petstore-api will
-not be registered" section for the full reasoning and the conditions that
-would revisit it.
-
-As of PR #18, `regression-nextjs-commerce` also runs in CI
-(`.github/workflows/commerce-regression.yml`), alongside a reactor-wide
-Surefire fork timeout and a now-meaningful `build-and-test` job (its
-`continue-on-error` was removed this session). `regression-jhipster` and
-`regression-petstore-api` will not be added to CI; see
-`docs/ROADMAP.md`'s "Decision: regression-jhipster is not run in CI" and
-"Decision: regression-petstore-api is not run in CI" sections for the
-reasoning and the conditions that would revisit either.
-
-The smallest independent starting point remains `regression-petstore-api`'s
-"Add a failure-safe fallback cleanup path for the Petstore delete
-scenario" (see `docs/ROADMAP.md`'s "regression-petstore-api" section and
-`regression-petstore-api/README.md`'s "Current Limitations and
-Trade-offs" for the current gap).
-
-`docs/TECHNICAL_DEBT.md` now carries a Cost estimate per item; among items
-with a filled-in estimate, B7 (no branch protection on `master`; Cost: 0
-passes, one repository setting) is the cheapest open item, and its
-scheduling is not asserted here.
+Recorded decisions, not pending work: `regression-petstore-api` is not an MCP
+`ExecutionProfile`; `regression-jhipster` and `regression-petstore-api` are not run in CI.
+See `docs/ROADMAP.md`'s "Decisions" section for the reasoning and revisit conditions.

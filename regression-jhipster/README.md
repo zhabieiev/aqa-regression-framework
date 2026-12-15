@@ -443,6 +443,8 @@ Generated OpenAPI sources should be regenerated through the Maven build configur
 
 A minimal, working demonstration of consumer-driven contract testing with Pact JVM (JUnit 5, version managed by the root `pom.xml` as `pact.version`). It is a learning artifact for one endpoint, not a contract-testing rollout. The checks are plain JUnit 5, not Cucumber, because they are technical checks with no Gherkin readership.
 
+Pact JVM 4.6.21 is used rather than the newer 4.7.x line. As checked on 2026-12-08, 4.7.x brings Ktor 3 on Netty 4.2.x, which the root `pom.xml`'s imported `netty-bom` (`netty.version`, on the 4.1 line) would silently downgrade; 4.6.21 uses Ktor 2.3 on Netty 4.1, the line the root already pins. 4.6.21 is also built against JUnit Jupiter 5.11.4 (4.7.x against 5.14.x), one minor version from the root-managed `junit.jupiter` (5.10 line), on which the example runs.
+
 ### What is modeled
 
 The consumer is `bank-account-reader`, a stand-in for a downstream service. It is represented by `com.aqa.jhipster.contract.consumer.BankAccountReaderClient`, which has its own JDK HTTP client and its own minimal model `AccountBalance` (`id`, `balance`). The provider is the JHipster backend, `jhipster-sample-app`.

@@ -779,7 +779,9 @@ stops updating.
   Not reconciled:
   - `docs/ROADMAP.md` (the "Done for `regression-nextjs-commerce`"
     bullet);
-  - item B7's Consequence paragraph in this file.
+  - item B7's Consequence paragraph in this file;
+  - `regression-mcp-server/docs/SESSION_DEMO.md` (the recording names
+    `https://demo.vercel.store` as the commerce module's live target).
 
   Partially reconciled: each carries a short paused-CI note pointing here,
   but its other sentences are unchanged.
@@ -787,8 +789,8 @@ stops updating.
     sentence. The "Prerequisites" bullet and the "Run these commands"
     paragraph still name `demo.vercel.store` as the live target.
   - `regression-nextjs-commerce/README.md`: the note is at the top. The
-    `url.ui` example and the run command still name
-    `https://demo.vercel.store`.
+    introductory link to the demo store, the `url.ui` example and the run
+    command still name `https://demo.vercel.store`.
 
   All of them must be reconciled together with retargeting.
 

@@ -73,7 +73,7 @@ The parent POM exposes the `env` property to Maven test execution, defaulting to
 
 Petstore declares Allure dependencies and a Maven reporting plugin. Its `run-tests.sh` script manages local Allure metadata, report generation, history, and an interactive local report server. The script is intentionally a local workflow; it is not described here as a CI reporting solution.
 
-Next.js Commerce's Allure report is published to GitHub Pages on every push to `master`: see the [latest commerce Allure report](https://zhabieiev.github.io/aqa-regression-framework/commerce/), which reflects the most recent `master` run and accumulates its pass/fail trend across runs.
+Next.js Commerce's Allure report was published to GitHub Pages on every push to `master` until its CI was paused (see the note below). The [latest commerce Allure report](https://zhabieiev.github.io/aqa-regression-framework/commerce/) reflects the last run before the pause and the pass/fail trend accumulated up to then.
 
 > **Note:** commerce CI is paused. Its target site, `demo.vercel.store`, was retired and now returns 404 `DEPLOYMENT_NOT_FOUND`. The last published commerce Allure report is from 2026-08-27. See [`docs/TECHNICAL_DEBT.md`](docs/TECHNICAL_DEBT.md) item B16.
 

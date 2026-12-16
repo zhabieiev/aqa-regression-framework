@@ -243,7 +243,9 @@ Prerequisites: Java 21; a local Apache Maven installation, with its path set
 as `REGRESSION_MAVEN_HOME`; `REGRESSION_ROOT` pointed at a checkout of this
 reactor; a freshly built `regression-mcp-server.jar` (`mvn -pl
 regression-mcp-server -am clean verify`); and outbound network access to
-`https://demo.vercel.store`, the commerce module's live target.
+`https://demo.vercel.store`, the commerce module's target when this session
+was recorded. That site has since been retired, so the session cannot
+currently be reproduced (see `docs/TECHNICAL_DEBT.md` item B16).
 
 The request sequence above is: `initialize`, then
 `notifications/initialized`, then `tools/list`, then one `tools/call` for

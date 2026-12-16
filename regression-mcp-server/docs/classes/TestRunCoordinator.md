@@ -380,7 +380,7 @@ since closed by a `regression-mcp-server/docs/TOOLS.md` correction.
 
 | Test file | Type | What it pins | What would pass unnoticed |
 |---|---|---|---|
-| `TestRunCoordinatorTest` (21 `@Test`, PROC + concurrency) | real child processes via `ControlledProcessFixture`, `ManualTimeoutScheduler`, injected `runtime()` | PASS/FAIL/CANCELLED/TIMED_OUT transitions; the QUEUED→RUNNING publication boundary (5 tests around the timeout-install race); idempotent cancel; deepest-first descendant cleanup + retained-identity persistence; forced termination; the cross-coordinator `RUN_ALREADY_ACTIVE` + lock-release-after-terminal ordering; capped-log byte/observed/dropped persistence; `normalCompletion…` proves a late timeout callback cannot overwrite a terminal state; `secondCaptureCallInTheRuntimeExceptionPath…` (see O1); the **`InterruptedException`** path (`interruptedWaitInWaitFor…`) and the **early-cause** path (`causeLatchedBeforeWorkerStarts…`, via the injected worker) | the execute()-side `skippedTests` *preservation* semantics (O1 / B11); `close()`'s `worker.awaitTermination` timeout → `shutdownNow` branch (no test hangs a worker 10 s) |
+| `TestRunCoordinatorTest` (25 `@Test`, PROC + concurrency) | real child processes via `ControlledProcessFixture`, `ManualTimeoutScheduler`, injected `runtime()` | PASS/FAIL/CANCELLED/TIMED_OUT transitions; the QUEUED→RUNNING publication boundary (5 tests around the timeout-install race); idempotent cancel; deepest-first descendant cleanup + retained-identity persistence; forced termination; the cross-coordinator `RUN_ALREADY_ACTIVE` + lock-release-after-terminal ordering; capped-log byte/observed/dropped persistence; `normalCompletion…` proves a late timeout callback cannot overwrite a terminal state; `secondCaptureCallInTheRuntimeExceptionPath…` (see O1); the **`InterruptedException`** path (`interruptedWaitInWaitFor…`) and the **early-cause** path (`causeLatchedBeforeWorkerStarts…`, via the injected worker) | the execute()-side `skippedTests` *preservation* semantics (O1 / B11); `close()`'s `worker.awaitTermination` timeout → `shutdownNow` branch (no test hangs a worker 10 s) |
 | `StaleRunRecoveryTest` (8 `@Test`, UNIT, fake `ProcessView`, launcher that asserts it is never called) | every `recoverIfUnowned` branch: QUEUED→ERROR/`SERVER_RESTART_RECOVERY`; staged-capture published before the recovery terminal state; live-identity cleaned; reused-PID **not** killed; RUNNING-without-identity → `recoveryBlocked`; corrupt `status.json` → `recoveryBlocked`; dead identity → no termination attempt; descendant recovery after the root is gone | the `skippedTests` value carried through recovery — no assertion anywhere in the file (`TECHNICAL_DEBT.md` D10) |
 | `CrossJvmLockTest` (1 `@Test`, PROC, second real JVM holds the lock) | `start()` throws `RUN_ALREADY_ACTIVE` and creates **no** run directory while another JVM owns `active.lock` | anything past the lock acquisition |
 | `RegressionMcpServerContractTest` (execution-tool rows) | tool **descriptions/annotations**; one real cancelled run and one real failing-with-artifacts run through `ControlledCoordinatorFactory` to exercise `get`/`artifacts`/`readArtifact` schemas end to end | schema/description drift is caught; lifecycle races are not this file's job |
@@ -388,8 +388,9 @@ since closed by a `regression-mcp-server/docs/TOOLS.md` correction.
 | Fixtures (not tests) | `ControlledProcessLauncher`, `ControlledProcessFixture`, `ControlledCoordinatorFactory`, `RunStoreLockHolderFixture`, `ControlledMcpServerMain`, `FailingWithArtifactsMcpServerMain`, nested `ManualTimeoutScheduler` | — |
 
 Roughly 30 test methods exercise this class. All four `execute()` terminal
-paths are now covered; the one remaining material gap is the `skippedTests`
-preservation guard (see O1, tracked as B11).
+paths are now covered; the `execute()`-side `skippedTests` guard is now
+tested (O1 resolved by PR #53), and the `recoverIfUnowned` guard's value
+remains unasserted (D10).
 
 ---
 
@@ -504,6 +505,9 @@ the grace period, `status.json` = `CANCELLED`).
 ## 11. OBSERVATIONS
 
 ### O1 — `secondCaptureCallInTheRuntimeExceptionPath…` does not exercise the guard it is named for
+
+Resolved by PR #53: the test now reaches the interleaving and asserts the
+kept count.
 
 **Evidence.** The fixture's `ExitValueFailsOnceProcess.exitValue()` throws
 `IllegalStateException` on its *first* call. Tracing `execute` for that
@@ -683,6 +687,9 @@ run.
 Not `SAFE NOW`: the guard-preservation test for the `skippedTests` guard
 misfires (O1), so that guard is still unproven by any test (tracked as
 B11).
+
+Status: O1 resolved by PR #53 (see §11 O1); the remaining unasserted
+guard is `recoverIfUnowned`'s (docs/TECHNICAL_DEBT.md item D10).
 
 Not `DO NOT TOUCH`: the class has a clean, established seam pattern
 (`launcher`/`timeouts`/`runtimeLoader`/`processView`/`worker` all
@@ -894,6 +901,9 @@ not break; and the collapse must still not re-assert the interrupt flag
 before the persist (it is harmless today, per O2, but keeps the code
 honest).
 
+Status: O1 resolved by PR #53 (see §11 O1); the remaining unasserted
+guard is `recoverIfUnowned`'s (docs/TECHNICAL_DEBT.md item D10).
+
 ### 13c — paths A and C (formerly untested, now both covered)
 
 #### Path A (early-cause return)
@@ -1009,8 +1019,8 @@ the whole terminal tail, not the capture fragment alone.
 - **`mvn` was run only as `validate`** when this dossier was written (per
   that pass's instruction); the 276/0/0/5 `regression-mcp-server` suite
   result from earlier the same day was taken as current then. The suite has
-  since grown to 280/0/0/5 (characterization tests, then later contract
-  assertions, added).
+  since grown (characterization tests, then later contract assertions,
+  added); its current figure is in `HANDOFF.md`'s "Current state".
 - **The 3-arg constructor** was confirmed to have no in-tree caller by
   grep; a caller outside the repository (there is none for this module) was
   not ruled out.

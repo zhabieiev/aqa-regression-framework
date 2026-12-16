@@ -521,10 +521,11 @@ is only comprehensible together)**: `ModuleBoundariesTool`,
 `TestRunCoordinator` — the module's largest, most complex class. Its
 dossier (`docs/classes/TestRunCoordinator.md`) was written ahead of order
 and reached a TEST FIRST verdict; all four of its `execute()` terminal
-paths now have characterization tests, with the `skippedTests`
-preservation guard (`docs/TECHNICAL_DEBT.md` item B11) the remaining test
-gap. Dossiers for the classes it depends on are still the prerequisite for
-acting on that verdict.
+paths now have characterization tests; the `execute()`-side
+`skippedTests` guard is now tested, and the `recoverIfUnowned` guard's
+value is the remaining gap (`docs/TECHNICAL_DEBT.md` item D10). Dossiers
+for the classes it depends on are still the prerequisite for acting on
+that verdict.
 
 **Group 8 — tier 6, reviewed absolutely last**: `RegressionMcpServer` —
 depends on everything above it; the only dossier for which every other

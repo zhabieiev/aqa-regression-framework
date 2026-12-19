@@ -269,16 +269,30 @@ exercise
 
 **What**: both `regression-nextjs-commerce` feature files hardcode literal
 content from `demo.vercel.store`, a third-party site this repository does
-not control. `catalog_search.feature` asserts the search term "hoodie",
-the expected product name "Acme Hoodie", and that every returned product
-name contains "hoodie"; `cart_management.feature` drives the product "Acme
-Circles T-Shirt" with the variant values "Black" and "S". All such
-literals live in the two `.feature` files themselves; the step and page
-layers receive them as parameters and hardcode nothing of their own.
+not control. `catalog_search.feature` searches for "hoodie", asserts that
+every returned product name contains "hoodie", and that the first result
+opens to its own product page; `cart_management.feature` drives the
+product "Acme Circles T-Shirt" with the variant values "Black" and "S".
+Product, search and variant literals live in the two `.feature` files.
+The page and component layers hard-code the site's routes and markup: the
+`/product/` and `/search` paths, the `q` search input, the `aria-label`s
+`Open cart`, `Add to cart`, `Increase item quantity`, `Reduce item
+quantity` and `Remove cart item`, the empty-cart text `Your cart is
+empty.`, and the `Color`/`Size` option-button titles and query
+parameters.
 
 **Location**:
 - `regression-nextjs-commerce/src/test/resources/features/catalog_search.feature`
 - `regression-nextjs-commerce/src/test/resources/features/cart_management.feature`
+- `regression-nextjs-commerce/src/test/java/com/aqa/nextjscommerce/pages/StorefrontPage.java`
+- `regression-nextjs-commerce/src/test/java/com/aqa/nextjscommerce/pages/SearchResultsPage.java`
+- `regression-nextjs-commerce/src/test/java/com/aqa/nextjscommerce/pages/ProductPage.java`
+  (`PRODUCT_PATH`, `OPTION_BUTTON_XPATH`, `select`, `selectOption`)
+- `regression-nextjs-commerce/src/test/java/com/aqa/nextjscommerce/components/HeaderComponent.java`
+- `regression-nextjs-commerce/src/test/java/com/aqa/nextjscommerce/components/ProductGridComponent.java`
+- `regression-nextjs-commerce/src/test/java/com/aqa/nextjscommerce/components/CartDrawerComponent.java`
+
+  In each class: its `private static final` locator and path constants.
 
 **Consequence**: a catalog or inventory change on `demo.vercel.store` (a
 renamed product, a discontinued variant, different search results) turns
@@ -311,25 +325,28 @@ ARCH-001..004's pages/components-focused scope.
 
 Module: repository | Cost: 0 passes, one repository setting
 
-**What**, verified 2026-08-23: `gh api
+**What**, verified 2026-12-16: `gh api
 repos/zhabieiev/aqa-regression-framework/branches/master/protection`
 returns HTTP 404, `{"message":"Branch not protected", ...}`. The
 repository's `default_workflow_permissions` (`gh api
 repos/zhabieiev/aqa-regression-framework/actions/permissions/workflow`) is
 `"read"`.
 
-**Consequence**: the commerce workflow
-(`.github/workflows/commerce-regression.yml`) publishes the Allure report
-to `gh-pages` on every push to `master` that touches
-`regression-nextjs-commerce/**` or `regression-core/**`. With no branch
-protection on `master`, a direct push (bypassing any pull request, review,
-or required-check gate) that touches those paths still triggers that
-publish — it bypasses both the build gate and the commerce gate and
-publishes whatever the pushed content produces, green or not.
+**Consequence**: while its `push` trigger was active (until 2026-12-08),
+the commerce workflow (`.github/workflows/commerce-regression.yml`)
+published the Allure report to `gh-pages` on every push to `master` that
+touched `regression-nextjs-commerce/**` or `regression-core/**`. With no
+branch protection on `master`, a direct push (bypassing any pull request,
+review, or required-check gate) that touched those paths still triggered
+that publish — it bypassed both the build gate and the commerce gate and
+published whatever the pushed content produced, green or not. With the
+triggers paused (B16) it cannot publish, because publishing is gated on
+push events. The exposure returns when B16 restores the `push` trigger.
 
 **Location**: repository branch protection settings (GitHub, not a
-tracked file); `.github/workflows/commerce-regression.yml`'s `push:
-branches: ["master"]` trigger.
+tracked file); the `push` trigger of
+`.github/workflows/commerce-regression.yml`, removed 2026-12-08 and to be
+restored under B16.
 
 **Demonstrated, not only theoretical, as of 2026-08-27**: commit
 `4d7c12148330e532aa0a68e076ab6bbcd69af3cc` merged to `master` with zero CI
@@ -732,9 +749,10 @@ module (inspect the new site, then rework scenarios, locators, `url.ui`
 and docs), plus 1 pass to restore the triggers and reconcile the documents
 listed below
 
-**What**, verified 2026-12-08: `https://demo.vercel.store`, the module's
-only target, answers every path (`/`, `/search`, `/product/acme-mug`,
-`/robots.txt`) with HTTP 404. The response carries the header
+**What**, verified 2026-12-08 (all four paths) and re-checked 2026-12-16
+(`/` only): `https://demo.vercel.store`, the module's only target, answers
+every path (`/`, `/search`, `/product/acme-mug`, `/robots.txt`) with HTTP
+404. The response carries the header
 `X-Vercel-Error: DEPLOYMENT_NOT_FOUND` and the body "The deployment could
 not be found on Vercel." The domain still resolves to Vercel's edge, but
 no deployment is attached to it.
@@ -744,9 +762,13 @@ The upstream template repository `vercel/commerce` was archived on
 Development has moved to vercel/shop", Vercel's Shopify storefront built
 with Next.js. The demo named by `vercel/shop`'s deploy button,
 `https://template.vercel.shop`, returned 200 on 2026-12-08. It is a
-different application, though: neither its DOM nor its catalog has been
-inspected, so no existing scenario, locator or literal (see B5) is known
-to work against it.
+different application. On 2026-12-16 the unchanged suite was run against
+it with `-Durl.ui=https://template.vercel.shop`: all 3 scenarios failed at
+their first step, because `StorefrontPage` waits for
+`main a[href^='/product/']` while the new site links products as
+`/products/<handle>`. Its home page also has no `Acme` products and no
+`<input>`. Its search, product and cart pages were not reached or
+inspected.
 
 The last successful `commerce-regression` run was on 2026-08-27, and no
 run happened between then and 2026-12-08. The site therefore disappeared
@@ -773,26 +795,21 @@ stops updating.
 - `regression-nextjs-commerce` has no working target and no CI coverage.
 - A change to `regression-core` that breaks the commerce module is no
   longer caught by this workflow.
-- Several committed documents still describe the job as running and
-  publishing, or the retired site as the live target.
+- Two committed documents still describe the retired site as the live
+  target.
 
-  Not reconciled:
-  - `docs/ROADMAP.md` (the "Done for `regression-nextjs-commerce`"
-    bullet);
-  - item B7's Consequence paragraph in this file;
-  - `regression-mcp-server/docs/SESSION_DEMO.md` (the recording names
-    `https://demo.vercel.store` as the commerce module's live target).
-
-  Partially reconciled: each carries a short paused-CI note pointing here,
-  but its other sentences are unchanged.
+  Partially reconciled: each carries a short paused-CI note pointing here.
   - the root `README.md`: the note sits next to the Allure report
-    sentence. The "Prerequisites" bullet and the "Run these commands"
-    paragraph still name `demo.vercel.store` as the live target.
+    sentence, which describes publishing in the past tense. The
+    "Prerequisites" bullet still names `demo.vercel.store`, and the
+    opening paragraph of "Running Maven" still says the module calls the
+    public Next.js Commerce demo store.
   - `regression-nextjs-commerce/README.md`: the note is at the top. The
-    introductory link to the demo store, the `url.ui` example and the run
-    command still name `https://demo.vercel.store`.
+    introductory link to the demo store, the `url.ui` example under
+    "Configuration" and the `-Durl.ui` run command under "Running tests"
+    still name `https://demo.vercel.store`.
 
-  All of them must be reconciled together with retargeting.
+  The remaining ones are reconciled together with retargeting.
 
 **To close**:
 1. Choose a target: the `vercel/shop` demo after inspecting its real pages,
@@ -1219,20 +1236,25 @@ line 150 as of 2026-08-23);
 
 Module: regression-nextjs-commerce | Cost: n/a
 
-This item and `HANDOFF.md`'s "Not yet proven" section cover the same four
-assumptions; `HANDOFF.md` remains the narrative source, and the two
-cross-reference each other.
+This item and the "Not yet proven" paragraph of `HANDOFF.md`'s 2026-08-23
+session entry ("Allure report publishing for `regression-nextjs-commerce`")
+cover the same four assumptions; `HANDOFF.md` remains the narrative
+source, and the two cross-reference each other.
 
-**What**: as of 2026-08-23, `HANDOFF.md`'s "Not yet proven" section states
-that "publishing on a genuinely RED test run has never happened." That one
-sentence anchors four distinct unproven assumptions: (1) a
-genuinely red run has never actually exercised the publish-on-red path;
+**What**: as of 2026-08-23, the "Not yet proven" paragraph of
+`HANDOFF.md`'s 2026-08-23 session entry ("Allure report publishing for
+`regression-nextjs-commerce`") states that "publishing on a genuinely RED
+test run has never happened." That one sentence anchors four distinct
+unproven assumptions: (1) a genuinely red run has never actually
+exercised the publish-on-red path;
 (2) the Publish step's `index.html` existence guard has never fired in
 practice; (3) the concurrent-push race on `gh-pages` is accepted but
 unexercised; (4) a manual job re-run's effect on the trend file has never
 been observed, only reasoned about.
 
-**Location**: `HANDOFF.md` ("Not yet proven" section);
+**Location**: `HANDOFF.md` (the "Not yet proven" paragraph of its
+2026-08-23 session entry, "Allure report publishing for
+`regression-nextjs-commerce`");
 `.github/workflows/commerce-regression.yml` (Publish step's `index.html`
 guard, and the workflow's `cancel-in-progress` concurrency group).
 

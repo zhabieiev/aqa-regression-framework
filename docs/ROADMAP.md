@@ -40,10 +40,12 @@ module/area; each module's own README carries more detail where noted.
 
 - **Done for `regression-nextjs-commerce`** (PRs #23, #24): a non-interactive
   CI reporting workflow now exists — `.github/workflows/commerce-regression.yml`
-  generates the module's Allure report and publishes it to the `/commerce/`
-  subdirectory of the `gh-pages` branch on every push to `master`, restoring
-  and republishing trend history so it accumulates across runs instead of
-  resetting each time. Verified live at
+  generated the module's Allure report and published it to the `/commerce/`
+  subdirectory of the `gh-pages` branch on every push to `master` until
+  2026-12-08, restoring and republishing trend history so it accumulated
+  across runs instead of resetting each time. Its automatic triggers are
+  paused because the target site was retired; nothing has been published
+  since 2026-08-27 — see `docs/TECHNICAL_DEBT.md` item B16. Verified live at
   `https://zhabieiev.github.io/aqa-regression-framework/commerce/` and
   confirmed accumulating by two real CI publishes — see `HANDOFF.md`'s
   2026-08-23 session entry for the full trail. `regression-petstore-api`'s
@@ -228,8 +230,9 @@ supersedes the earlier framing of "extend execution beyond
   if the delete request fails. An MCP-triggered, unattended run is
   exactly the mode in which orphaned data would be left on a system
   nobody here owns. `regression-jhipster` targets a locally owned
-  application; `regression-nextjs-commerce` targets a public demo
-  storefront without that cleanup gap.
+  application; `regression-nextjs-commerce` targets a third-party demo
+  storefront (currently retired, see `docs/TECHNICAL_DEBT.md` item B16)
+  and has no such cleanup gap.
 - Registration would force two unresolved design decisions in shared code
   for the sake of one module:
   (i) `supportsHeadless` has no meaningful value for a module with no
@@ -271,9 +274,10 @@ non-Cucumber profiles or by rejecting tags for them outright.
 
 ### Decision: regression-jhipster is not run in CI
 
-**Current state.** `regression-nextjs-commerce` runs in CI as of PR #18
-(`.github/workflows/commerce-regression.yml`); `regression-jhipster` does
-not.
+**Current state.** `regression-nextjs-commerce` ran in CI from PR #18
+(`.github/workflows/commerce-regression.yml`); its automatic triggers have
+been paused since 2026-12-08 (`docs/TECHNICAL_DEBT.md` item B16).
+`regression-jhipster` does not run in CI.
 
 **Decision.** `regression-jhipster` will not be added to CI for now. This
 is a recorded decision, not pending work.

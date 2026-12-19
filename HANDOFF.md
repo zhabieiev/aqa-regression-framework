@@ -13,13 +13,9 @@ start of a session; update it at the end of one, per `CLAUDE.md`'s
   measured; they are point-in-time, not a standing guarantee — re-run
   rather than trust a figure once its date is more than a few sessions
   old:
-  - `mvn -pl regression-mcp-server -am test` — Tests run: 280, Failures: 0,
-    Errors: 0, Skipped: 5 (measured 2026-08-31 on `master` at `18064cf`,
-    identical before and after the `ToolSchemas` extraction; the 278
-    figure measured 2026-08-28 predates the
-    `fix/list-scenarios-repository-error` merge, which added two contract
-    assertions, and 276/272/275 are older still). All 5 skips are
-    environment-conditional:
+  - `mvn -pl regression-mcp-server -am test` — Tests run: 284, Failures: 0,
+    Errors: 0, Skipped: 5 (measured 2026-12-16 on `master` at `a98279d`).
+    All 5 skips are environment-conditional:
     each is a symlink-escape defence test
     (`ReportCaptureTest.rejectsSymlinkEscapesAndCleansOwnedStaging`,
     `RunStoreTest.symlinkedStatusTargetIsRejectedWithoutFollowingIt`,
@@ -41,10 +37,11 @@ start of a session; update it at the end of one, per `CLAUDE.md`'s
     commit `a691978` (two in
     `regression-nextjs-commerce/src/test/resources/features/catalog_search.feature`,
     one in `.../cart_management.feature`) — not the 2 recorded here on
-    2026-08-21. The suite was not re-run on 2026-08-27, so the step count
-    and pass/fail are not re-measured; the last recorded run predates the
-    third scenario.
-  - `mvn validate` (measured 2026-08-27) — BUILD SUCCESS. The reactor
+    2026-08-21. No run against its configured target is possible (B16). On
+    2026-12-16 the unchanged suite was run against
+    `https://template.vercel.shop` with `-Durl.ui`: 3 Scenarios (3 failed),
+    18 Steps (3 failed, 15 skipped), all at the first step.
+  - `mvn validate` (measured 2026-12-16) — BUILD SUCCESS. The reactor
     summary shows six rows: the
     aggregator/parent POM `regression` plus its five modules
     (`regression-core`, `regression-petstore-api`, `regression-jhipster`,
@@ -61,20 +58,24 @@ start of a session; update it at the end of one, per `CLAUDE.md`'s
   The `regression-jhipster` runs require its live app at `localhost:8080`
   to be reachable; confirmed via `curl` (HTTP 200) immediately before
   running.
-- CI on `master`, as of 2026-12-15: the run for PR #57's merge `f1e4a6a`
-  (run 48074785000) failed on `windows-latest` in `regression-mcp-server-security`, at
-  "Validate the full reactor POMs": Maven Central answered HTTP 429 for three imported
-  BOMs (`jackson-bom`, `netty-bom`, the AWS SDK `bom`). Environmental, not re-run; the
-  next push (`a49df15`, run 48075790678) passed on all three jobs.
+- CI on `master`, as of 2026-12-16: the newest `main.yml` run, for PR #58's merge
+  `a98279d` (run 49582712749), passed on all three jobs. The most recent failure is the
+  run for PR #57's merge `f1e4a6a` (run 48074785000): it failed on `windows-latest` in
+  `regression-mcp-server-security`, at "Validate the full reactor POMs", because Maven
+  Central answered HTTP 429 for three imported BOMs (`jackson-bom`, `netty-bom`, the AWS
+  SDK `bom`). Environmental, not re-run; the next push (`a49df15`, run 48075790678)
+  passed on all three jobs.
 - All 14 `regression-mcp-server` MCP tools (4 discovery, 3 execution, 4
   report/artifact, 3 architecture-validator) are implemented and documented
   in `regression-mcp-server/docs/TOOLS.md`. A real, verbatim client session
   against `regression-nextjs-commerce` was recorded 2026-08-22 and published
   as `regression-mcp-server/docs/SESSION_DEMO.md`. That recording is a
-  2026-08-22 snapshot and is now stale in two confirmed respects: the
+  2026-08-22 snapshot and is now stale in three confirmed respects: the
   `RunSnapshot.skippedTests` field did not exist yet, so it is absent from
-  every run-status response shown, and the commerce scenario count has since
-  changed (see the build bullet above). Its
+  every run-status response shown, the commerce scenario count has since
+  changed (see the build bullet above), and its prerequisites name
+  `https://demo.vercel.store`, which has been retired (see
+  `docs/TECHNICAL_DEBT.md` item B16). Its
   `regression_get_failure_artifacts` count has not been re-verified.
 - `regression-nextjs-commerce`'s CI (`.github/workflows/commerce-regression.yml`)
   is PAUSED as of 2026-12-08. Its target, `demo.vercel.store`, was retired
@@ -174,6 +175,58 @@ start of a session; update it at the end of one, per `CLAUDE.md`'s
   (reactor-wide, grouped by module).
 
 ## Most recent session
+
+2026-12-16 — read-only reconciliation, then documentation fixes.
+
+- `https://demo.vercel.store` still answers 404 `DEPLOYMENT_NOT_FOUND`;
+  `https://template.vercel.shop` answers 200.
+- The unchanged commerce suite was run against the new site with
+  `-Durl.ui` (no file edited); the result is in "Current state" and in
+  `docs/TECHNICAL_DEBT.md` item B16, and the cause of the failure is in
+  "Next step" item 3.
+- Fresh baselines on `master` at `a98279d` for `mvn validate` and
+  `mvn -pl regression-mcp-server -am test`; both figures are in "Current
+  state".
+- Debt counter re-derived from `docs/TECHNICAL_DEBT.md`'s `###` headers:
+  unchanged, and it matches that file's intro.
+
+Branch `docs/reconcile-2026-12-16`, changed files:
+
+- `docs/ROADMAP.md`: the "Done for `regression-nextjs-commerce`" bullet,
+  the "regression-jhipster is not run in CI" current-state line and the
+  petstore MCP-registration reasons now describe commerce CI as paused.
+- `docs/TECHNICAL_DEBT.md`: B5's What and Location (the feature literals
+  as they are now, and the routes and markup the page and component
+  classes hard-code); B7's What re-verified, its Consequence and Location
+  in the past tense for the removed `push` trigger; B16's What re-checked,
+  the template-site run recorded, and its document list reduced to what
+  depends on retargeting; D3's citations name the "Not yet proven"
+  paragraph of the 2026-08-23 entry instead of a section.
+- the root `README.md`: the commerce Allure report sentence in
+  "Configuration and reporting" is in the past tense.
+- `regression-mcp-server/docs/SESSION_DEMO.md`: "Reproducing this" says
+  the target has been retired.
+- `regression-mcp-server/docs/TEST_MAP.md`,
+  `regression-mcp-server/docs/ARCHITECTURE.md` and
+  `regression-mcp-server/docs/classes/TestRunCoordinator.md`: the
+  execute()-side `skippedTests` guard is described as tested (PR #53), and
+  `recoverIfUnowned`'s guard (item D10) as the remaining gap. The
+  dossier's §12 and §13b verdicts get a status sentence only; rewriting
+  them is B14's dossier pass. `ARCHITECTURE.md`'s baseline note was not
+  moved, because no structural re-verification was done.
+- this file: four "Current state" bullets, the CI bullet, and "Next step".
+
+Not changed, pending retargeting under B16: the root `README.md`'s
+"Prerequisites" bullet and the opening paragraph of "Running Maven", and
+`regression-nextjs-commerce/README.md`'s introductory link, its `url.ui`
+example under "Configuration" and its `-Durl.ui` command under "Running
+tests".
+
+Not changed, found during this pass:
+`regression-mcp-server/docs/classes/TestRunCoordinator.md` still describes
+the execute()-side guard as untested in two places: the
+`TestRunCoordinatorTest` row of §8's table ("What would pass unnoticed")
+and the H3 row of "Hypotheses — confirm / refute".
 
 2026-12-08 — paused `regression-nextjs-commerce`'s CI after its target
 site was retired. `https://demo.vercel.store` answers every path with 404
@@ -1556,7 +1609,7 @@ MCP-executable module, on equal footing with `regression-nextjs-commerce`.
 
 ## Next step
 
-As of 2026-12-15, `master` at `a49df15`. The order below is the owner's current
+As of 2026-12-16, `master` at `a98279d`. The order below is the owner's current
 priority, not a cost ranking. Nothing here is authorized until it is asked for, and
 authorizing one item does not extend to any other.
 
@@ -1578,7 +1631,10 @@ authorizing one item does not extend to any other.
    2026-09-10 failure lives in the code this collapse restructures.
 3. **Retarget `regression-nextjs-commerce`** — `docs/TECHNICAL_DEBT.md` item B16 (new
    target, scenario and literal rework per B5, restore CI triggers, reconcile the
-   documents B16 lists).
+   documents B16 lists). Starting point, measured 2026-12-16: against
+   `https://template.vercel.shop` the unchanged suite fails 3/3 at the storefront step,
+   because the new site links products as `/products/<handle>` while the module's
+   locators expect `/product/`.
 4. **Single-pass test gaps**: B13, B15, B12. B7 is a repository setting, not code.
 5. **Documentation**: B14 (re-verify `ARCHITECTURE.md`, `TEST_MAP.md` and the class
    dossiers against `master`), then further dossiers in `ARCHITECTURE.md`'s review order,

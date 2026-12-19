@@ -211,9 +211,10 @@ Branch `docs/reconcile-2026-12-16`, changed files:
   `regression-mcp-server/docs/classes/TestRunCoordinator.md`: the
   execute()-side `skippedTests` guard is described as tested (PR #53), and
   `recoverIfUnowned`'s guard (item D10) as the remaining gap. The
-  dossier's §12 and §13b verdicts get a status sentence only; rewriting
-  them is B14's dossier pass. `ARCHITECTURE.md`'s baseline note was not
-  moved, because no structural re-verification was done.
+  dossier's §12 and §13b verdicts and its H3 hypothesis row get a status
+  sentence only; rewriting them is B14's dossier pass. `ARCHITECTURE.md`'s
+  baseline note was not moved, because no structural re-verification was
+  done.
 - this file: four "Current state" bullets, the CI bullet, and "Next step".
 
 Not changed, pending retargeting under B16: the root `README.md`'s
@@ -221,12 +222,6 @@ Not changed, pending retargeting under B16: the root `README.md`'s
 `regression-nextjs-commerce/README.md`'s introductory link, its `url.ui`
 example under "Configuration" and its `-Durl.ui` command under "Running
 tests".
-
-Not changed, found during this pass:
-`regression-mcp-server/docs/classes/TestRunCoordinator.md` still describes
-the execute()-side guard as untested in two places: the
-`TestRunCoordinatorTest` row of §8's table ("What would pass unnoticed")
-and the H3 row of "Hypotheses — confirm / refute".
 
 2026-12-08 — paused `regression-nextjs-commerce`'s CI after its target
 site was retired. `https://demo.vercel.store` answers every path with 404
